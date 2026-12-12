@@ -243,12 +243,20 @@ class MicrosoftCrewClient:
                 )
             except Exception:
                 detail = (getattr(resp, "text", "") or "")[:200]
-            if status == 403 and "risk" in detail.lower():
+            if status == 403:
+                # Seen live 2026-12-12: the final Purchased step returns
+                # a bare 403 ("Access to the requested resource is
+                # forbidden") from datacenter/cloud IPs, with the order
+                # left in CheckingOut and nothing charged. The detail
+                # does not always mention "risk", so match any 403.
                 raise CrewApiError(
-                    "Microsoft blocked the purchase with a risk check "
-                    "(403, cross-border policy). Nothing was charged. "
-                    "Run the bot through a proxy/VPN in the store region "
-                    "(e.g. Turkey for a TR account) and try again."
+                    "Microsoft blocked this step with 403 (cross-border "
+                    "risk check). The order was not completed — check "
+                    "the balance to confirm nothing was charged. Run "
+                    "the app/bot on a residential connection (your own "
+                    "PC), or through a proxy/VPN in the store region "
+                    "(e.g. Turkey for a TR account), then try again "
+                    "with a fresh WLID."
                 )
             raise CrewApiError(
                 self._scrub(f"Microsoft API error {status}: {detail}".strip())

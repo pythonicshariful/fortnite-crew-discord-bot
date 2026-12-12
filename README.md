@@ -1,11 +1,29 @@
-# Fortnite Crew Discord Bot
+# Fortnite Crew Discord Bot + Local App
 
-Discord bot that buys / extends **Fortnite Crew** through the Microsoft
-Store using only the account's **Microsoft Store balance** — no CVV, no
-card. You paste a WLID token into a Discord modal, pick the region
-(Turkey or Argentina) and how many months to buy (1–10), and the bot
-purchases sequentially, reporting each result, the remaining balance
-and the new expiry date. All replies are ephemeral (only you see them).
+Discord bot **or local app** that buys / extends **Fortnite Crew**
+through the Microsoft Store using only the account's **Microsoft Store
+balance** — no CVV, no card. You paste a WLID token (Discord modal or
+local app window), pick the region (Turkey or Argentina) and how many
+months to buy (1–10), and it purchases sequentially, reporting each
+result, the remaining balance and the new expiry date. Discord replies
+are ephemeral (only you see them).
+
+## Local app (no Discord needed)
+
+Run it on your own PC — a residential connection is recommended,
+because Microsoft can block the final checkout step from
+datacenter/cloud IPs with a 403 cross-border risk check (order left in
+`CheckingOut`, nothing charged). A proxy is **not** required on a
+residential connection.
+
+- Windows: double-click `start_local_app.bat`
+- macOS/Linux: `./start_local_app.sh`
+- Or manually: `pip install requests` then `python local_app.py`
+  (add `--cli` for the terminal version)
+
+Paste the WLID, pick region and times, press **Check balance & price**
+first (nothing is charged), review the total, then **Buy now** and
+confirm. The WLID is held in memory only and cleared after a run.
 
 The purchase flow was verified live on a Turkish test account
 (2026-12-11): balance check → clone the Crew line item from the
@@ -115,19 +133,25 @@ mid-run it stops and reports how many purchases completed.
   bot talks to the purchase API directly with the account's own
   market, instead of the Xbox store web page.
 - **Cross-border risk check:** Microsoft can reject the final
-  purchase step with `403 RiskRejected / CrossBorderPolicy` when the
-  request IP country does not match the account/store region
-  (observed live 2026-12-12; nothing is charged when this happens).
-  Set `PROXY_URL` in `.env` to a proxy in the store region — a
-  Turkish residential proxy for TR accounts — or run the bot behind
-  a VPN in that region.
+  purchase step with `403` (RiskRejected / CrossBorderPolicy, sometimes
+  a bare "Access to the requested resource is forbidden") when the
+  request comes from a datacenter/cloud IP or an IP country that does
+  not match the account/store region (observed live 2026-12-12 from a
+  US datacenter IP: order reached `CheckingOut`, final step 403,
+  balance unchanged, nothing charged). The proven 2026-12-11 purchase
+  went through from a residential connection with no proxy. So: run
+  the local app/bot on your own PC first; only if that still gets
+  403, set `PROXY_URL` to a proxy in the store region — a Turkish
+  residential proxy for TR accounts — or use a VPN in that region.
 
 ## Development
 
 ```
-bot.py        Discord layer (slash command, modal, per-user lock)
-crew_api.py   Microsoft API client (balance, orders, purchase flow)
-tests/        Unit tests with mocked HTTP — no live calls
+bot.py            Discord layer (slash command, modal, per-user lock)
+local_app.py      Local GUI/CLI app (no Discord token needed)
+crew_api.py       Microsoft API client (balance, orders, purchase flow)
+start_local_app.* Double-click launchers for the local app
+tests/            Unit tests with mocked HTTP — no live calls
 ```
 
 Run the tests:
