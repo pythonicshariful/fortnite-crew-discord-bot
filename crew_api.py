@@ -181,12 +181,22 @@ class MicrosoftCrewClient:
         http: Any = None,
         timeout: float = 30.0,
         allow_constructed_template: bool = False,
+        proxy_url: Optional[str] = None,
     ) -> None:
         wlid = (wlid or "").strip()
         if not wlid:
             raise CrewApiError("WLID is empty.")
         self._wlid = wlid
         self._http = http if http is not None else requests.Session()
+        # Microsoft's risk check rejects some purchases when the request
+        # IP country does not match the account/store region
+        # (403 RiskRejected / CrossBorderPolicy, seen live 2026-12-12).
+        # Routing through a proxy in the store region (e.g. a Turkish
+        # residential proxy for TR accounts) avoids that mismatch.
+        if proxy_url:
+            self._http.proxies.update(
+                {"http": proxy_url, "https": proxy_url}
+            )
         self._timeout = timeout
         self._allow_constructed_template = allow_constructed_template
 
@@ -233,6 +243,13 @@ class MicrosoftCrewClient:
                 )
             except Exception:
                 detail = (getattr(resp, "text", "") or "")[:200]
+            if status == 403 and "risk" in detail.lower():
+                raise CrewApiError(
+                    "Microsoft blocked the purchase with a risk check "
+                    "(403, cross-border policy). Nothing was charged. "
+                    "Run the bot through a proxy/VPN in the store region "
+                    "(e.g. Turkey for a TR account) and try again."
+                )
             raise CrewApiError(
                 self._scrub(f"Microsoft API error {status}: {detail}".strip())
             )

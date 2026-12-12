@@ -37,6 +37,12 @@ ALLOW_CONSTRUCTED_TEMPLATE = os.getenv(
     "ALLOW_CONSTRUCTED_TEMPLATE", "false"
 ).strip().lower() in {"1", "true", "yes"}
 
+# Optional proxy for Microsoft API calls, e.g.
+# http://user:pass@host:port — use one in the store region
+# (Turkey for TR accounts) to avoid Microsoft's cross-border
+# risk check rejecting the purchase.
+PROXY_URL = os.getenv("PROXY_URL", "").strip() or None
+
 # One run at a time per Discord user (one account at a time).
 _user_locks: dict[int, asyncio.Lock] = {}
 
@@ -118,6 +124,7 @@ class CrewModal(discord.ui.Modal, title="Buy Fortnite Crew"):
             client = MicrosoftCrewClient(
                 wlid,
                 allow_constructed_template=ALLOW_CONSTRUCTED_TEMPLATE,
+                proxy_url=PROXY_URL,
             )
             loop = asyncio.get_running_loop()
             progress: asyncio.Queue[str] = asyncio.Queue()

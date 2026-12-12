@@ -114,6 +114,13 @@ mid-run it stops and reports how many purchases completed.
 - The "Incorrect region" store error does not block this flow: the
   bot talks to the purchase API directly with the account's own
   market, instead of the Xbox store web page.
+- **Cross-border risk check:** Microsoft can reject the final
+  purchase step with `403 RiskRejected / CrossBorderPolicy` when the
+  request IP country does not match the account/store region
+  (observed live 2026-12-12; nothing is charged when this happens).
+  Set `PROXY_URL` in `.env` to a proxy in the store region — a
+  Turkish residential proxy for TR accounts — or run the bot behind
+  a VPN in that region.
 
 ## Development
 
