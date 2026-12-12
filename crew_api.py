@@ -236,20 +236,28 @@ class MicrosoftCrewClient:
             detail = ""
             try:
                 payload = resp.json()
-                detail = str(
-                    payload.get("message")
-                    or (payload.get("innererror") or {}).get("message")
-                    or ""
-                )
+                inner = payload.get("innererror") or {}
+                # Keep the machine-readable codes too (e.g.
+                # RiskRejected / CrossBorderPolicy) — the human message
+                # alone ("Access to the requested resource is
+                # forbidden") does not say which check failed, and the
+                # code is what distinguishes an IP/region block from an
+                # account risk flag. Scrubbed below like everything.
+                parts = [
+                    str(payload.get("code") or ""),
+                    str(inner.get("code") or ""),
+                    str(payload.get("message") or inner.get("message") or ""),
+                ]
+                detail = " | ".join(p for p in parts if p)
             except Exception:
-                detail = (getattr(resp, "text", "") or "")[:200]
+                detail = (getattr(resp, "text", "") or "")[:300]
             if status == 403:
                 # Seen live 2026-12-12: the final Purchased step returns
                 # a bare 403 ("Access to the requested resource is
                 # forbidden") from datacenter/cloud IPs, with the order
                 # left in CheckingOut and nothing charged. The detail
                 # does not always mention "risk", so match any 403.
-                raise CrewApiError(
+                raise CrewApiError(self._scrub(
                     "Microsoft blocked this step with 403 (cross-border "
                     "risk check). The order was not completed — check "
                     "the balance to confirm nothing was charged. Run "
@@ -257,7 +265,8 @@ class MicrosoftCrewClient:
                     "PC), or through a proxy/VPN in the store region "
                     "(e.g. Turkey for a TR account), then try again "
                     "with a fresh WLID."
-                )
+                    + (f" Microsoft said: {detail}" if detail else "")
+                ))
             raise CrewApiError(
                 self._scrub(f"Microsoft API error {status}: {detail}".strip())
             )
